@@ -19,8 +19,8 @@ struct Buffer {
 };
 struct BranchStubs {
     static constexpr size_t EntrySize = 16;
-    uintptr_t targets[64] {};
     static constexpr size_t PageSize = 4096;
+    uintptr_t targets[PageSize / EntrySize] {};
     size_t offset {};
     size_t count {};
     uintptr_t resolve(uintptr_t base, uintptr_t target);

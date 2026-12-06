@@ -1,4 +1,12 @@
 {
+  "AppleALC": {
+    "commit": "ff01db21749271916d44605503499ceaa61d94b2",
+    "url": "https://github.com/acidanthera/AppleALC"
+  },
+  "VoodooHDA": {
+    "commit": "d9e642d033812f2200050d5a67a940e3285bd415",
+    "url": "https://github.com/CloverHackyColor/VoodooHDA"
+  },
   "Lilu": {
     "commit": "dc01cb583295ceded4f42a6310a15e3abac1c025",
     "tag": "1.7.1",

@@ -9,6 +9,7 @@
 #define SHDA_PAYLOAD_HPP
 #include <stdint.h>
 #include <stddef.h>
+#include "SHDAOptions.hpp"
 namespace shda {
 struct Module {
     const char *identifier;
@@ -19,6 +20,7 @@ struct Module {
     const char * const *libraries;
     size_t libraryCount;
     bool nativeFallback;
+    Backend backend;
 };
 struct Resource { const char *name; const uint8_t *data; uint32_t size; };
 struct Translation { const char *key, *value; };

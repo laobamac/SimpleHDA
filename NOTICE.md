@@ -17,3 +17,7 @@ Copyright © 2026 laobamac. All rights reserved. Third-party components retain t
 The x86_64 `OSvKernDSPLib` and `vecLib` binaries in `Resources/GoldenGate` were recovered from the macOS Tahoe 26.7.3 kernel collection. They remain Apple proprietary components. `Resources/GoldenGate.json` records their source UUIDs and file hashes.
 
 Dependency revisions are pinned in `VendorVersions.json`. Original AppleHDA file hashes are recorded in `Resources/AppleHDA.json`; the build verifies them before generating the embedded payload.
+
+The native backend incorporates the AppleALC core and codec resources under its BSD license. Generated adaptations retain the upstream copyright; packages include `AppleALC-LICENSE.txt`. Pin configuration data is shared with the generic backend.
+
+The generic backend is built from CloverHackyColor/VoodooHDA, using the system IOAudioFamily. Original VoodooHDA, FreeBSD hdac and Apple sample-code notices are retained. Packages include `VoodooHDA-LICENSE` and `VoodooHDA-ThirdParty-License.h`. The preference pane and settings loader are not distributed.

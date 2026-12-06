@@ -25,6 +25,7 @@ def obj(name, content):
 
 sources = sorted(str(p.relative_to(root)) for p in (root / 'Sources').glob('*.cpp'))
 sources += ['Vendor/Lilu/Lilu/Library/plugin_start.cpp', 'Generated/Payload.cpp', 'Generated/Payload.S']
+sources += ['Generated/ALC/kern_alc.cpp', 'Generated/ALC/kern_resources.cpp', 'Generated/ALC/PinConfigs.cpp']
 kxld = root / 'Vendor/xnu/libkern/kxld'
 kxld_sources = sorted('Generated/kxld/' + p.name for p in kxld.glob('*.c') if not p.name.startswith('WKdm'))
 if not kxld_sources:
@@ -56,9 +57,9 @@ settings = {
 'INFOPLIST_FILE':'Info.plist', 'CODE_SIGNING_ALLOWED':'NO', 'CODE_SIGN_IDENTITY':'', 'CLANG_CXX_LANGUAGE_STANDARD':'c++17',
 'GCC_ENABLE_CPP_EXCEPTIONS':'NO', 'GCC_ENABLE_CPP_RTTI':'NO', 'GCC_ENABLE_KERNEL_DEVELOPMENT':'YES', 'GCC_SYMBOLS_PRIVATE_EXTERN':'YES',
 'KERNEL_EXTENSION_HEADER_SEARCH_PATHS':'$(SRCROOT)/Vendor/MacKernelSDK/Headers', 'KERNEL_FRAMEWORK_HEADERS':'$(SRCROOT)/Vendor/MacKernelSDK/Headers',
-'HEADER_SEARCH_PATHS':['$(SRCROOT)/Generated/Headers','$(SRCROOT)/Generated/kxld','$(SRCROOT)/Sources','$(SRCROOT)/Vendor/Lilu/Lilu'],
+'HEADER_SEARCH_PATHS':['$(SRCROOT)/Generated/Headers','$(SRCROOT)/Generated/kxld','$(SRCROOT)/Generated/ALC','$(SRCROOT)/Sources','$(SRCROOT)/Vendor/Lilu/Lilu'],
 'LIBRARY_SEARCH_PATHS':['$(SRCROOT)/Vendor/MacKernelSDK/Library/universal'],
-'GCC_PREPROCESSOR_DEFINITIONS':['KERNEL=1','KERNEL_PRIVATE=1','__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=1','PRODUCT_NAME=SimpleHDA','MODULE_VERSION='+version,'LILU_CUSTOM_KMOD_INIT=1'],
+'GCC_PREPROCESSOR_DEFINITIONS':['KERNEL=1','KERNEL_PRIVATE=1','HAVE_ANALOG_AUDIO=1','__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=1','PRODUCT_NAME=SimpleHDA','MODULE_VERSION='+version,'LILU_CUSTOM_KMOD_INIT=1'],
 'OTHER_CFLAGS':['-fno-builtin','-fno-stack-protector','-fno-asynchronous-unwind-tables','-mno-red-zone','-mno-sse','-mno-sse2','-mno-mmx','-nostdinc','-Wno-deprecated-declarations','-Wno-sign-conversion','-Wno-shadow'],
 'OTHER_LDFLAGS':['-nostdlib','-Wl,-no_fixup_chains','-Wl,-undefined,dynamic_lookup'],
 'ENABLE_USER_SCRIPT_SANDBOXING':'NO', 'CLANG_ENABLE_MODULES':'NO', 'COPY_PHASE_STRIP':'NO', 'STRIP_INSTALLED_PRODUCT':'NO',
@@ -88,5 +89,3 @@ if not scheme.exists():
     scheme.write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion="2650" version="1.3"><BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{target}" BuildableName="SimpleHDA.kext" BlueprintName="SimpleHDA" ReferencedContainer="container:SimpleHDA.xcodeproj"/></BuildActionEntry></BuildActionEntries></BuildAction><LaunchAction buildConfiguration="Debug"/><ProfileAction buildConfiguration="Release"/><AnalyzeAction buildConfiguration="Debug"/><ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/></Scheme>
 ''')
-info = {'CFBundleDevelopmentRegion':'en','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'SimpleHDA','CFBundlePackageType':'KEXT','CFBundleShortVersionString':version,'CFBundleVersion':version,'OSBundleRequired':'Root', 'NSHumanReadableCopyright':'Copyright © 2026 laobamac. All rights reserved.', 'OSBundleLibraries': {'as.vit9696.Lilu':lilu_version, 'com.apple.kpi.bsd':'10.0.0','com.apple.kpi.iokit':'10.0.0','com.apple.kpi.libkern':'10.0.0','com.apple.kpi.mach':'10.0.0','com.apple.kpi.unsupported':'10.0.0'}, 'IOKitPersonalities': {'SimpleHDA': {'CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','IOClass':'SimpleHDA','IOMatchCategory':'SimpleHDA','IOProviderClass':'IOResources','IOResourceMatch':'IOKit'}}}
-(root / 'Info.plist').write_bytes(plistlib.dumps(info))

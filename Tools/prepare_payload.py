@@ -23,7 +23,7 @@ blobdir.mkdir(parents=True, exist_ok=True)
 header = '//\n//  Payload.cpp\n//  SimpleHDA\n//\n//  Created by laobamac on 2026/8/6.\n//  Copyright © 2026 laobamac. All rights reserved.\n//\n'
 cpp = [header, '#include "SHDAPayload.hpp"']
 asm = ['//\n//  Payload.S\n//  SimpleHDA\n//\n//  Created by laobamac on 2026/8/26.\n//  Copyright © 2026 laobamac. All rights reserved.\n//', '.section __DATA_CONST,__const']
-manifest = {'source': 'AppleHDA.kext', 'modules': [], 'resources': [], 'localizations': [], 'hal': {
+manifest = {'source': 'AppleHDA.kext', 'configuration': os.environ.get('CONFIGURATION', 'Release'), 'modules': [], 'resources': [], 'localizations': [], 'hal': {
     'status': 'automatic detection at engine initialization; optional data-volume HAL installer',
     'install_path': '/Library/Audio/Plug-Ins/SimpleHDA/AppleHDAHALPlugIn.bundle'}}
 index = 0
@@ -44,9 +44,13 @@ def sha(data):
 entries = []
 order = ['IOHDAFamily', 'AppleHDAController', 'DspFuncLib', 'AppleHDAHardwareConfigDriver']
 dsp_source = root / 'Resources/GoldenGate'
-bundles = [(dsp_source / (name + '.kext'), True) for name in ('OSvKernDSPLib', 'vecLib')]
-bundles += [(source / 'Contents/PlugIns' / (name + '.kext'), False) for name in order] + [(source, False)]
-for bundle, native_fallback in bundles:
+bundles = [(dsp_source / (name + '.kext'), True, 'native') for name in ('OSvKernDSPLib', 'vecLib')]
+bundles += [(source / 'Contents/PlugIns' / (name + '.kext'), False, 'native') for name in order] + [(source, False, 'native')]
+configuration = os.environ.get('CONFIGURATION', 'Release')
+if configuration not in ('Debug', 'Release'):
+    raise SystemExit('Invalid payload build configuration')
+bundles.append((root / 'Build/Backends' / configuration / 'SimpleHDAVoodoo.kext', False, 'voodoo'))
+for bundle, native_fallback, backend in bundles:
     info = plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())
     original = bundle / 'Contents/MacOS' / info['CFBundleExecutable']
     raw = original.read_bytes()
@@ -60,7 +64,7 @@ for bundle, native_fallback in bundles:
         thin.unlink()
     if raw[:4] != b'\xcf\xfa\xed\xfe':
         raise SystemExit(f'Unsupported Mach-O: {original}')
-    rel = (str(bundle.relative_to(dsp_source)) if native_fallback else
+    rel = ('SimpleHDAVoodoo.kext' if backend == 'voodoo' else str(bundle.relative_to(dsp_source)) if native_fallback else
            'AppleHDA.kext' + ('/' + str(bundle.relative_to(source)) if bundle != source else ''))
     info['_PrelinkBundlePath'] = '/EFI/OC/Kexts/SimpleHDA.kext/Contents/Resources/Payload/' + rel
     info['_PrelinkExecutableRelativePath'] = 'Contents/MacOS/' + info['CFBundleExecutable']
@@ -69,8 +73,8 @@ for bundle, native_fallback in bundles:
     libraries = info.get('OSBundleLibraries_x86_64', info.get('OSBundleLibraries', {}))
     libname = f'shda_libraries_{len(entries)}'
     cpp.append(f'static const char * const {libname}[] = {{' + ','.join(json.dumps(k) for k in libraries) + '};')
-    entries.append('{' + ', '.join([json.dumps(info['CFBundleIdentifier']), json.dumps(rel), f'reinterpret_cast<const char *>({ps})', es, str(len(raw)), libname, str(len(libraries)), str(native_fallback).lower()]) + '}')
-    manifest['modules'].append({'identifier': info['CFBundleIdentifier'], 'version': info['CFBundleVersion'], 'source': str(original.relative_to(dsp_source if native_fallback else source)), 'native_fallback': native_fallback, 'x86_64_sha256': sha(raw), 'size': len(raw), 'libraries': info.get('OSBundleLibraries_x86_64', info.get('OSBundleLibraries', {}))})
+    entries.append('{' + ', '.join([json.dumps(info['CFBundleIdentifier']), json.dumps(rel), f'reinterpret_cast<const char *>({ps})', es, str(len(raw)), libname, str(len(libraries)), str(native_fallback).lower(), 'shda::Backend::' + ('Native' if backend == 'native' else 'Voodoo')]) + '}')
+    manifest['modules'].append({'identifier': info['CFBundleIdentifier'], 'version': info['CFBundleVersion'], 'source': str(original.relative_to(root) if backend == 'voodoo' else original.relative_to(dsp_source if native_fallback else source)), 'backend': backend, 'native_fallback': native_fallback, 'x86_64_sha256': sha(raw), 'size': len(raw), 'libraries': info.get('OSBundleLibraries_x86_64', info.get('OSBundleLibraries', {}))})
 res = []
 for p in sorted((source / 'Contents/Resources').glob('*.xml.zlib')):
     raw = p.read_bytes()
@@ -100,4 +104,11 @@ cpp.extend(['namespace shda {', 'const Module modules[] = {\n' + ',\n'.join(entr
 (gen / 'Payload.cpp').write_text('\n'.join(cpp) + '\n')
 (gen / 'Payload.S').write_text('\n'.join(asm) + '\n')
 (gen / 'PayloadManifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-print(f'Embedded {len(entries)} original modules, {len(res)} resources and {len(locales)} localizations; default={default_locale}')
+build = root / 'Build' / configuration
+build.mkdir(parents=True, exist_ok=True)
+(build / 'PayloadManifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+for target, original in [('ALCManifest.json', gen / 'ALC/Manifest.json'),
+                         ('ALCPatchProfile.json', gen / 'ALC/PatchProfile.json'),
+                         ('VoodooManifest.json', gen / 'Voodoo/Manifest.json')]:
+    (build / target).write_bytes(original.read_bytes())
+print(f'Embedded {len(entries)} backend modules, {len(res)} original resources and {len(locales)} localizations; default={default_locale}')

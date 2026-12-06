@@ -47,17 +47,20 @@ for configuration in ('Debug', 'Release'):
     shutil.copy2(package, stage / package.name)
     for filename in ('README.md', 'README.en.md', 'NOTICE.md'):
         shutil.copy2(root / filename, stage / filename)
+    for filename in ('Verification.json', 'PayloadManifest.json', 'ALCManifest.json', 'ALCPatchProfile.json', 'VoodooManifest.json'):
+        shutil.copy2(root / 'Build' / configuration / filename, stage / filename)
     tools = stage / 'Tools'
     tools.mkdir()
     shutil.copy2(root / 'Tools/uninstall_hal.zsh', tools / 'uninstall_hal.zsh')
     (stage / 'OpenCore-Kernel-Add.plist').write_bytes(plistlib.dumps({'Kernel': {'Add': [entry]}}))
     licenses = stage / 'Licenses'
     licenses.mkdir()
-    for dependency in ('Lilu', 'xnu'):
+    for dependency in ('Lilu', 'xnu', 'AppleALC', 'VoodooHDA'):
         for filename in ('LICENSE.txt', 'LICENSE', 'APPLE_LICENSE'):
             source = root / 'Vendor' / dependency / filename
             if source.is_file():
                 shutil.copy2(source, licenses / f'{dependency}-{filename}')
+    shutil.copy2(root / 'Vendor/VoodooHDA/tranc/License.h', licenses / 'VoodooHDA-ThirdParty-License.h')
     files = sorted(p for p in stage.rglob('*') if p.is_file())
     hashes = {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (stage / 'SHA256.json').write_text(json.dumps(hashes, ensure_ascii=False, indent=2) + '\n')
