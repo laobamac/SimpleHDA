@@ -12,10 +12,16 @@ on:
   pull_request:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing formal release tag to rebuild
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: simplehda-${{ github.event_name == 'push' && 'pre' || github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+  group: simplehda-${{ github.event_name == 'push' && 'pre' || github.event.release.tag_name || inputs.release_tag || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 jobs:
   build:
@@ -24,25 +30,28 @@ jobs:
     timeout-minutes: 30
     outputs:
       channel: ${{ steps.channel.outputs.value }}
+      source_sha: ${{ steps.channel.outputs.source_sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          ref: ${{ inputs.release_tag || github.ref }}
       - name: Choose channel
         id: channel
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [[ "$EVENT_NAME" == release ]]; then
+          if [[ "$EVENT_NAME" == release || "$EVENT_NAME" == workflow_dispatch ]]; then
             echo 'value=rel' >> "$GITHUB_OUTPUT"
           else
             echo 'value=pre' >> "$GITHUB_OUTPUT"
           fi
+          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Check formal version
-        if: github.event_name == 'release'
+        if: steps.channel.outputs.value == 'rel'
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           python3 - <<'PY'
           import os, plistlib
@@ -51,6 +60,8 @@ jobs:
           if os.environ['RELEASE_TAG'] not in (version, f'v{version}'):
               raise SystemExit('Release tag must match Info.plist')
           PY
+      - name: Prepare dependencies before Xcode planning
+        run: zsh Tools/prepare.zsh
       - name: Build directly from Xcode project
         run: |
           mkdir -p Build
@@ -80,7 +91,7 @@ jobs:
           if-no-files-found: ignore
   publish:
     needs: build
-    if: github.event_name == 'push' || github.event_name == 'release'
+    if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -90,13 +101,23 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          ref: ${{ needs.build.outputs.source_sha }}
       - name: Download packages
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: SimpleHDA
           path: Dist
+      - name: Read existing formal release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '{release: .}' > "$RUNNER_TEMP/simplehda-release-event.json"
+          echo "GITHUB_EVENT_PATH=$RUNNER_TEMP/simplehda-release-event.json" >> "$GITHUB_ENV"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ needs.build.outputs.channel }}
+          GITHUB_SHA: ${{ needs.build.outputs.source_sha }}
         run: python3 Tools/publish.py --channel "$CHANNEL"
