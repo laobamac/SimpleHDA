@@ -11,7 +11,7 @@
 
 **macOS Tahoe 及以上的双后端 HDA 音频驱动**
 
-![Version](https://img.shields.io/badge/version-1.0.3-2563eb)
+![Version](https://img.shields.io/badge/version-1.0.4-2563eb)
 ![macOS](https://img.shields.io/badge/macOS-26%20%7C%2027-111827)
 ![Architecture](https://img.shields.io/badge/arch-x86__64-6b7280)
 ![OpenCore](https://img.shields.io/badge/boot-OpenCore-16a34a)
@@ -43,7 +43,7 @@ SimpleHDA 默认恢复原版 AppleHDA，并内置 AppleALC 核心和完整 codec
 1. 在 [Releases](https://github.com/laobamac/SimpleHDA/releases) 下载并解压 `RELEASE` 包，将 `SimpleHDA.kext` 放入 `EFI/OC/Kexts`。
 2. 在 `Kernel → Add` 添加驱动，顺序为 **Lilu → SimpleHDA**。包内附有 `OpenCore-Kernel-Add.plist` 条目示例。
 3. 确认 `Kernel → Quirks → DisableLinkeditJettison` 为 `true`，原生模式保留这台机器原先有效的 layout 和 ACPI 配置；通用模式添加 `-shdavd`。
-4. 可选：安装 `SimpleHDA-HAL-1.0.3.pkg`。
+4. 可选：安装 `SimpleHDA-HAL-1.0.4.pkg`。
 5. 重启。
 
 同时启用外置 AppleALC 时，SimpleHDA 继续恢复 AppleHDA、DSP 和资源服务，由外置 AppleALC 执行控制器、codec、layout 和 pin 补丁；内置 ALC 的属性、补丁和 entitlement 回调全部跳过。选择依据是外置模块已加载且已进入启动状态，并且未指定 `-alcoff`。该选择在 Lilu 开始分发驱动补丁前完成，不依赖 SimpleHDA 与 AppleALC 的配置先后顺序。外置版本仍须支持当前系统及所选 codec/layout。AppleALCU 采用相同协作方式，其自身功能范围仍为数字音频。
@@ -163,7 +163,7 @@ python3 Tools/package.py
 
 推送自动按 `Info.plist` 的版本更新 `v<版本>-alpha` 预发布，只保留最新预发布及附件。发布说明列出最近 5 条提交，文件名包含版本及提交短哈希。
 
-发布正式 Release 后自动上传 `DEBUG`、`RELEASE` 包，例如 `SimpleHDA-Tahoe-v1.0.3-RELEASE.zip`；tag 使用与 `Info.plist` 一致的 `1.0.3` 或 `v1.0.3`。
+发布正式 Release 后自动上传 `DEBUG`、`RELEASE` 包，例如 `SimpleHDA-Tahoe-v1.0.4-RELEASE.zip`；tag 使用与 `Info.plist` 一致的 `1.0.4` 或 `v1.0.4`。
 
 ## 验证与诊断
 

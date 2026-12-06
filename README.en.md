@@ -11,7 +11,7 @@
 
 **Dual-backend HDA audio for macOS Tahoe and later**
 
-![Version](https://img.shields.io/badge/version-1.0.3-2563eb)
+![Version](https://img.shields.io/badge/version-1.0.4-2563eb)
 ![macOS](https://img.shields.io/badge/macOS-26%20%7C%2027-111827)
 ![Architecture](https://img.shields.io/badge/arch-x86__64-6b7280)
 ![OpenCore](https://img.shields.io/badge/boot-OpenCore-16a34a)
@@ -43,7 +43,7 @@ The native backend prefers the system copies of `OSvKernDSPLib` and `vecLib` and
 1. Download the `RELEASE` package from [Releases](https://github.com/laobamac/SimpleHDA/releases), extract it and copy `SimpleHDA.kext` to `EFI/OC/Kexts`.
 2. Add it to `Kernel → Add` in this order: **Lilu → SimpleHDA**. The package includes an example entry in `OpenCore-Kernel-Add.plist`.
 3. Ensure `Kernel → Quirks → DisableLinkeditJettison` is `true` and retain the working layout and ACPI configuration for native mode, or add `-shdavd` for generic mode.
-4. Optionally install `SimpleHDA-HAL-1.0.3.pkg`.
+4. Optionally install `SimpleHDA-HAL-1.0.4.pkg`.
 5. Reboot.
 
 When external AppleALC is enabled alongside SimpleHDA, SimpleHDA continues restoring AppleHDA, DSP dependencies and resource services. External AppleALC supplies the controller, codec, layout and pin patches; all embedded ALC property, patch and entitlement callbacks are skipped. Selection requires the external module to be loaded and started and no `-alcoff` argument. It occurs before Lilu dispatches driver patches and supports either configuration order. External AppleALC must support the running system and selected codec/layout. AppleALCU uses the same cooperation path and retains its digital-only scope.
@@ -163,7 +163,7 @@ Dependencies are pinned in `VendorVersions.json`; the original payload is in `Re
 
 Each push updates the `v<version>-alpha` prerelease using the version in `Info.plist`, keeping only the latest prerelease and assets. Release notes list the five most recent commits. Filenames include the version and short commit hash.
 
-Publishing a formal Release automatically uploads `DEBUG` and `RELEASE` packages, such as `SimpleHDA-Tahoe-v1.0.3-RELEASE.zip`. Use `1.0.3` or `v1.0.3` as the tag, matching `Info.plist`.
+Publishing a formal Release automatically uploads `DEBUG` and `RELEASE` packages, such as `SimpleHDA-Tahoe-v1.0.4-RELEASE.zip`. Use `1.0.4` or `v1.0.4` as the tag, matching `Info.plist`.
 
 ## Verification and diagnostics
 
